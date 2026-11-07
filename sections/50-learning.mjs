@@ -1,7 +1,10 @@
 // 8. learning-tools — 수업·과제·펫·메모와 최종 이벤트 배선.
 
-export default ({ manifest, helpers }) => {
+import { linesLabel } from '../lib/source-metrics.mjs';
+
+export default ({ manifest, helpers, rootDir }) => {
   const { mod, sec } = helpers;
+  const petDataLines = linesLabel(rootDir, 'src/js/pet-data.js');
   const layer = manifest.applicationLayers.find((item) => item.id === 'learning-tools');
 
   return [
@@ -329,25 +332,25 @@ export default ({ manifest, helpers }) => {
       subtitle: '종족별 시트·팔레트·대사',
       summary: '픽셀 펫 종족별 스프라이트 좌표, 팔레트, 이름과 기본 대사를 정의합니다. 로직이 아니라 데이터 파일입니다.',
       features: [
-        { title: '종족', body: '복실고양이·삼색고양이·이끼골렘·하늘섬·사람 등. 각각 전용 스프라이트 시트를 씁니다.' },
+        { title: '종족', body: '고를 수 있는 14종(PET_SELECTOR_IDS — 모찌·몽글구름·새싹·복숭·반짝·복실고양이·삼색고양이·뽀몽 …)과 각 종족의 스프라이트 시트. 2026-10-30~11-01 에 다섯 종이 그림 도구 시트(tools/build-pet-atlas-sprites.py)로 더해졌습니다.' },
         { title: '자산 연결', body: 'src/assets 의 PNG 스프라이트 시트와 좌표가 대응합니다.' },
       ],
       notes: [
         {
           type: 'info',
           label: 'Info',
-          body: '1,319줄 대부분이 좌표·팔레트 데이터입니다. tools/recolor-calico-sprites.js 같은 1회성 자산 도구가 이 데이터를 만들었습니다.',
+          body: `${petDataLines ? petDataLines + ' ' : ''}대부분이 좌표·팔레트 데이터입니다. tools/recolor-calico-sprites.js · build-pet-atlas-sprites.py 같은 자산 도구가 그림을 만들고, 이 파일은 그 시트의 칸 좌표를 담습니다.`,
         },
       ],
     }),
 
     mod('pet-custom.js', {
-      title: 'pet-custom.js — 나만의 펫',
-      subtitle: '대사 편집과 외형 조합',
-      summary: '펫 대사 편집, 사용자별 종족 대사, 나만의 펫 외형 조합과 저장·복원을 담당합니다.',
+      title: 'pet-custom.js — 알리미 대사와 종족 고르기',
+      subtitle: '대사 편집 · 고정된 14종 중 우선 고르기',
+      summary: '알리미(펫) 대사 편집 — 모든 종족 공통 대사와 종족별 대사(한 줄 40자 · 30개까지) — 와, 고정된 14종 가운데 먼저 나올 종족을 고르는 우선 설정을 담당합니다. 예전의 "나만의 펫" 외형 조합은 우선 설정이 없던 사용자의 기존 값을 옮길 때만 읽습니다.',
       features: [
         { title: '우선순위', body: 'tests/pet-custom-priority.test.js 가 사용자 설정이 기본값을 덮는 우선순위를 고정합니다.' },
-        { title: '외형 저장', body: '조합한 외형을 저장해 다시 실행해도 유지합니다.' },
+        { title: '고르기 화면', body: '종족마다 첫 팔레트로 그린 미리보기 캔버스와 이름을 칸으로 보이고, 고른 것을 mn.petPriority 에 담습니다.' },
       ],
       files: [{ path: 'tests/pet-custom-priority.test.js', label: 'pet-custom-priority.test.js', description: '사용자 설정 우선순위' }],
       notes: [
@@ -397,6 +400,9 @@ export default ({ manifest, helpers }) => {
         { title: '주사율 무관', body: 'tests/pet-fluffy-cat.test.js 가 24프레임 시트와 주사율 무관 시간 배율을 검사합니다.' },
       ],
       files: [
+        { path: 'tools/build-pet-atlas-sprites.py', label: 'build-pet-atlas-sprites.py', description: '펫 시트(8칸×11줄) → 96×104 스프라이트, 크로마키 테두리 깎기·시선 줄 합성' },
+        { path: 'tools/build-ppomong-sprites.cjs', label: 'build-ppomong-sprites.cjs', description: '뽀몽 스프라이트 묶기(그림은 그대로, 칸 맞추기만)' },
+        { path: 'tools/build-ppomong-v2-sprites.cjs', label: 'build-ppomong-v2-sprites.cjs', description: '뽀몽 v2 사이 동작 묶기' },
         { path: 'tests/pet-fullscreen.test.js', label: 'pet-fullscreen.test.js', description: '전체화면 호스트 선택' },
         { path: 'tests/pet-notification.test.js', label: 'pet-notification.test.js', description: '알림 대행 선택·덮어쓰기' },
         { path: 'tests/pet-quiet-corner.test.js', label: 'pet-quiet-corner.test.js', description: '조용한 자리 규칙' },

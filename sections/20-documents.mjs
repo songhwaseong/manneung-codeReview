@@ -72,7 +72,7 @@ export default ({ manifest, helpers, rootDir }) => {
       subtitle: 'IndexedDB 2개 스토어',
       summary:
         'PDF 편집 복구본을 IndexedDB 에 저장·복원하고, PDF 편집의 되돌리기/다시실행 히스토리를 관리합니다. ' +
-        'pdf-signer-recovery 데이터베이스에 documents(복구본)와 signatures(서명 이미지) 두 스토어를 둡니다.',
+        'classdock-recovery 데이터베이스에 documents(복구본)와 signatures(서명 이미지) 두 스토어를 둡니다.',
       usage: [
         {
           title: '복구가 필요한 이유',

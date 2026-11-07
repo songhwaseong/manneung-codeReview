@@ -34,11 +34,15 @@ import buildCodeReferences, { CODE_REFERENCES } from './sections/07-code-symbols
 import buildCodePatterns, { CODE_PATTERNS } from './sections/08-code-patterns.mjs';
 import { buildProjectFunctionSection, collectProjectFunctions } from './lib/project-functions.mjs';
 import buildBootstrap from './sections/10-bootstrap.mjs';
+import buildAppShell, { buildSettingsHelpers } from './sections/15-app-shell.mjs';
 import buildDocuments from './sections/20-documents.mjs';
 import buildPython from './sections/30-python.mjs';
 import buildJavaScript from './sections/35-javascript.mjs';
 import buildJava from './sections/36-java.mjs';
 import buildEditors from './sections/40-editors.mjs';
+import buildLayerPaint from './sections/41-layer-paint.mjs';
+import buildVideoEdit from './sections/42-video-edit.mjs';
+import buildPuzzles from './sections/43-puzzles.mjs';
 import buildPlay from './sections/44-play.mjs';
 import buildMap from './sections/45-map.mjs';
 import buildMapLayers from './sections/46-map-layers.mjs';
@@ -246,6 +250,7 @@ const reviewSections = [
   ...buildCodeReferences(context),
   ...buildCodePatterns(context),
   ...buildBootstrap(context),
+  ...buildAppShell(context),
   ...buildDocuments(context),
   ...buildPython(context),
   ...buildJavaScript(context),
@@ -257,7 +262,11 @@ const reviewSections = [
   ...buildTimeline(context),
   ...buildConcept(context),
   ...buildPhotoAlbum(context),
+  ...buildVideoEdit(context),
+  ...buildPuzzles(context),
   ...buildLearning(context),
+  ...buildLayerPaint(context),
+  ...buildSettingsHelpers(context),
   ...buildMusic(context),
   ...buildDiary(context),
   ...buildRemoteTerminal(context),
@@ -463,7 +472,7 @@ const uncoveredDocs = docFiles.filter((file) => !covered.has(`docs/${file}`));
 // desktop/world_wind.cs(GRIB2 해독기)와 도구 아홉 개가 아무 경고 없이 빠져 있었다 — src/js·docs 만
 // 보던 검사가 놓친, 이 README 가 여러 번 적은 바로 그 종류의 빈틈이다.
 // desktop 은 소스·스크립트만 본다(아이콘·생성된 AssemblyInfo 는 리뷰 대상이 아니다).
-const toolFiles = await listDir('tools', '');
+const toolFiles = (await listDir('tools', '')).filter((name) => name !== '__pycache__');
 const desktopFiles = (await listDir('desktop', ''))
   .filter((name) => /\.(cs|go|py|js|bash|bat|cmd|vbs)$/.test(name) && !/\.generated\.cs$/.test(name));
 const uncoveredTools = toolFiles.filter((file) => !covered.has(`tools/${file}`));

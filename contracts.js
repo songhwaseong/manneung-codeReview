@@ -302,6 +302,111 @@ MNBoardTools.transformedItem(item, transform, measure);// 대칭·회전·평행
       '반대로 공개 이름이 60개를 넘어 "무엇이 경계이고 무엇이 내부 도우미인지"는 이 목록만으로 갈리지 않습니다.',
   },
 
+  {
+    sectionIds: ['module-boundaries', 'screen-help'],
+    kind: 'API',
+    title: 'MNScreenHelp — 이 화면 사용법(?) 창과 위치 보기',
+    source: 'src/js/screen-help.js',
+    file: 'src/js/screen-help.js',
+    at: 'return { button, open:openHelp, close:closeHelp, has, manualAnchor, filterEntries, richHtml, shortcutGroups, keyGroups, registerReveal,',
+    when: '화면이 도구막대를 만들 때(? 단추), 단추를 만들 때(이름 알리기), 숨은 도구를 펴야 짚을 수 있을 때',
+    tags: ['소비자 23개', 'button()', 'open()', 'identifyControl()', 'registerReveal()', 'richHtml()'],
+    snippet: `bar.appendChild(MNScreenHelp.button("python", "run-help"));   // 화면 id 로 ? 단추
+MNScreenHelp.identifyControl(btn, title, label);       // 위치 보기가 찾을 이름 등록
+const dispose = MNScreenHelp.registerReveal(root, target => …);  // 접힌 도구를 펴는 법(돌려받은 함수로 해제)
+MNScreenHelp.richHtml("**굵게** [[Ctrl+Z]]");          // 먼저 이스케이프한 뒤 <b>·<kbd> 만`,
+    note: '소비자가 스물셋으로 이 프로젝트에서 가장 넓게 퍼진 화면 도우미입니다. richHtml 은 escapeHtml 을 먼저 하고 두 가지 꾸밈만 되살려, 사용법 글에 HTML 이 섞여도 그대로 글자로 보입니다.',
+  },
+  {
+    sectionIds: ['module-boundaries', 'screen-help-data'],
+    kind: 'API',
+    title: 'MNScreenHelpData — 화면별 사용법 글',
+    source: 'src/js/screen-help-data.js',
+    file: 'src/js/screen-help-data.js',
+    at: 'return { screens:SCREENS, screenIdForDoc };',
+    when: '사용법 창을 열 때 — 문서 종류·확장자로 화면을 고른다',
+    tags: ['소비자 screen-help.js', 'screens', 'screenIdForDoc()', '[한국어, English] 짝'],
+    snippet: `MNScreenHelpData.screens.layers   // { summary, flow, tools, faq, shortcuts, manual, icon, scope }
+MNScreenHelpData.screenIdForDoc(doc)  // kind → 화면, kind 가 "office" 면 확장자로(py·ipynb·xlsx…), 없으면 ""`,
+    note: '화면 목록이 Object.freeze 로 묶여 있어 소비자가 실수로 글을 고칠 수 없습니다.',
+  },
+  {
+    sectionIds: ['module-boundaries', 'screen-help-manual-data'],
+    kind: 'API',
+    title: 'MNScreenHelpManualData — 사용법.md 조각',
+    source: 'src/js/screen-help-manual-data.js',
+    file: 'src/js/screen-help-manual-data.js',
+    at: 'const MNScreenHelpManualData = {',
+    when: '사용법 창에서 검색할 때 — 문서 본문까지 찾고, 고르면 그 절로 연다',
+    tags: ['소비자 screen-help.js', '생성물', 'tools/build-manual-html.mjs'],
+    snippet: `MNScreenHelpManualData.board  // [{ title, text, anchor }, …] — 화면 id 마다 사용법.md 의 조각`,
+    note: '"Do not edit" 생성물입니다. 사용법.md 를 고치고 build-manual-html.mjs 를 돌리지 않으면 창의 검색 결과가 문서와 어긋납니다.',
+  },
+  {
+    sectionIds: ['module-boundaries', 'shortcut-catalog'],
+    kind: 'API',
+    title: 'MNShortcutCatalog — 화면별 단축키 목록',
+    source: 'src/js/shortcut-catalog.js',
+    file: 'src/js/shortcut-catalog.js',
+    at: 'return { screens:SCREENS, keysText, actionOf, screenForDoc, screen, filterGroups,',
+    when: '화면이 키를 비교할 때(hit), 설정·도움말이 키를 보일 때(keyHint·applyKeyTip), 바꾼 키가 겹치는지 볼 때',
+    tags: ['소비자 notebook-tools.js · app.js (+ 화면들이 typeof 로)', 'hit()', 'keyHint()', 'applyKeyTip()', 'screenConflict()'],
+    snippet: `if (MNShortcutCatalog.hit(e, "layers.move")) …         // 바꾼 키도 함께 비교
+MNShortcutCatalog.keyHint("붓 (B)", "layers")            // 문구 속 기본 키를 지금 키로
+MNShortcutCatalog.applyKeyTip(btn, "붓 (B)", "layers")   // 풍선 도움말에 같은 일
+MNShortcutCatalog.screenConflict("layers.move", "Ctrl+B")  // 고정 키·다른 작업과 겹치나`,
+    note: 'manifest 의 소비자는 둘이지만 layer-editor.js 처럼 typeof 로 감싸 쓰는 화면이 더 있습니다. 그런 곳은 check-source.js 의 소비자 검사에 걸리지 않습니다.',
+  },
+  {
+    sectionIds: ['module-boundaries', 'color-picker'],
+    kind: 'API',
+    title: 'MNColorPicker — 색 고르기 창',
+    source: 'src/js/color-picker.js',
+    file: 'src/js/color-picker.js',
+    at: 'return { open, attach, normHex, hexToHsl, hexToHsb, channelsToHex, parseColor, cssColorToHex, sampleDrawn,',
+    when: '<input type="color"> 를 누를 때(자동), 그 칸에만 쓸 제목·스포이트 sample 을 붙일 때(attach)',
+    tags: ['소비자 spreadsheet-viewer.js', 'open()', 'attach()', 'parseColor()', '견본·최근 색'],
+    snippet: `MNColorPicker.attach(input, { anchor, title:"글자 색", sample:(el, x, y) => 저장된 칸 색 });
+// 값의 주인은 input 그대로: 미리보기 중 input 이벤트, 확정 때 input+change`,
+    note: '자동 설치(window 캡처 click)라 소비자 선언 없이도 모든 색 입력이 이 창을 씁니다. manifest 소비자는 attach 를 직접 부르는 표 편집기 하나뿐입니다.',
+  },
+  {
+    sectionIds: ['module-boundaries', 'settings-choice'],
+    kind: 'API',
+    title: 'MNSettingsChoice — 설정 고르개',
+    source: 'src/js/settings-choice.js',
+    file: 'src/js/settings-choice.js',
+    at: 'return { mount, mountAll, ICONS };',
+    when: '설정 창을 처음 그릴 때',
+    tags: ['소비자 app.js', 'mountAll()', 'data-choice=card|segment|chips'],
+    snippet: `MNSettingsChoice.mountAll(byId("settingsModal"));   // select[data-choice] 마다 고르개를 덧그림
+// select 는 투명하게 남아 값의 주인 — 저장 코드·e2e selectOption 그대로`,
+  },
+  {
+    sectionIds: ['module-boundaries', 'sidebar-create-menu'],
+    kind: 'API',
+    title: 'MNSidebarCreateMenu — 새로 만들기·열기 창',
+    source: 'src/js/sidebar-create-menu.js',
+    file: 'src/js/sidebar-create-menu.js',
+    at: 'return { categories, items, filterItems, placement, init };',
+    when: '앱이 사이드바를 준비할 때',
+    tags: ['소비자 app.js', 'init()', 'filterItems()'],
+    snippet: `MNSidebarCreateMenu.init(byId("sbNew"), byId("sbNewMenu"));  // 기존 sbNew* 단추를 창으로 옮겨 쓴다
+MNSidebarCreateMenu.filterItems(items, "파이썬", "code")  // 검색어·갈래로 거르기`,
+  },
+  {
+    sectionIds: ['module-boundaries', 'storage-settings'],
+    kind: 'API',
+    title: 'MNStorageSettings — 저장 공간 보기·정리',
+    source: 'src/js/storage-settings.js',
+    file: 'src/js/storage-settings.js',
+    at: 'return { mount, refresh };',
+    when: '설정의 저장 공간 칸을 열 때',
+    tags: ['소비자 app.js', 'mount()', 'refresh()', 'GET /workspace-storage-info'],
+    snippet: `MNStorageSettings.mount();    // 크기를 재고 정리 단추를 붙인다
+MNStorageSettings.refresh();  // 정리 뒤 다시 재기`,
+  },
+
   // ── EXE 로컬 서버 — 기동·상태 ────────────────────────
 
   {
@@ -461,6 +566,87 @@ X-Save-Path: src%2Fmain.py        // 저장 루트 기준 상대경로
 // 런처가 다른 포트로 떠도 테마·자동복원·탭 순서가 초기화되지 않도록
 // 서버측 JSON 스냅샷을 원본으로 삼는다.`,
     note: '시작 시 동기 XHR 로 먼저 받아 localStorage 를 채웁니다 — theme.js 가 읽기 전이어야 깜빡임이 없습니다.',
+  },
+
+  // ── EXE 로컬 서버 — 진행 보관·잠금·체험판·원본 고르기 ──
+
+  {
+    sectionIds: ['puzzle-games', 'launcher-save'],
+    kind: 'GET/POST',
+    title: '/game-state — 퍼즐·복불복 진행 보관',
+    endpoints: ['/game-state'],
+    source: 'desktop/launcher.cs',
+    file: 'desktop/launcher.cs',
+    at: 'else if ((method == "GET" || method == "POST") && path.StartsWith("/game-state?", StringComparison.Ordinal))',
+    when: '퍼즐을 열 때(읽기), 숫자를 놓거나 조각을 옮길 때마다(패치 쓰기), 탭을 닫을 때(keepalive)',
+    tags: ['토큰 필요', 'kind 허용 목록 6갈래', '16MB(복불복 128MB)', '원자적 교체', '패치 합치기'],
+    snippet: `GET  /game-state?kind=sudoku|nonogram|jigsaw|crossmath|rectangles|pick   → 저장 묶음 JSON 또는 null
+POST /game-state?kind=…   본문 { version, puzzles:{…} }                    → 통째로 교체
+POST /game-state?kind=…   본문 { version, patch:true, puzzles:{바뀐 것만}, reuseImage?, reusePickImages? }
+  → 기존 파일에 합치고, 사진은 기존 것을 옮겨 붙인다(직소 current · 복불복 people[].image)`,
+    note:
+      'kind 를 허용 목록으로만 받아 파일 이름을 만들므로 경로가 섞일 수 없고, JSON 으로 온전히 읽히고 version·puzzles 가 있을 때만 원자적으로 바꿉니다. 재사용할 사진이 없으면 400 — 화면이 사진까지 담아 다시 보냅니다. ' +
+      '합친 결과가 상한을 넘으면 "game-size" 로 거절되는데, 보관 파일이 줄어드는 길은 화면의 생성 문제 지우기뿐입니다.',
+  },
+  {
+    sectionIds: ['screensaver-lock', 'launcher-security'],
+    kind: 'GET/POST',
+    title: '/screensaver-lock — 대기 화면 잠금 저장',
+    endpoints: ['/screensaver-lock'],
+    source: 'desktop/launcher.cs',
+    file: 'desktop/launcher.cs',
+    at: 'else if (path == "/screensaver-lock" && (method == "GET" || method == "POST"))',
+    when: '앱을 열 때(<head> 에서 먼저 읽음), 잠그거나 풀 때, 암호를 바꿀 때',
+    tags: ['토큰 필요', 'X-ClassDock-Action', '비교 후 교체(409)', '읽기 실패 503'],
+    snippet: `GET  /screensaver-lock  → "null" | { version:1, locked, startup, iterations:600000, salt(32), hash(64) }
+POST /screensaver-lock  본문 { previous:"<지금 값>", next:"<새 값 또는 null>" }
+  → 지금 값이 previous 와 다르면 409 lock-conflict
+  → 저장소 손상·읽기 실패는 503 (잠금 없음으로 바꾸지 않는다)`,
+    note:
+      '형식 검사는 엄격하지만 암호 자체는 런처가 확인하지 않습니다 — 해시·salt 를 GET 으로 내주고 확인은 브라우저가 PBKDF2 로 합니다. previous 만 맞으면 next:"null" 이 받아들여지므로, 앱 페이지의 콘솔에서는 암호 없이 풀 수 있습니다.',
+  },
+  {
+    sectionIds: ['launcher-security'],
+    kind: 'GET/POST',
+    title: '/trial-status · /trial-license — 체험판 빌드 전용',
+    endpoints: ['/trial-status', '/trial-license'],
+    source: 'desktop/launcher.cs',
+    file: 'desktop/launcher.cs',
+    at: 'if (path == "/trial-status" || path == "/trial-license")',
+    when: '체험판 EXE 에서 남은 기간을 보일 때, 연장 라이선스를 붙여 넣을 때',
+    tags: ['#if CLASSDOCK_TRIAL', '토큰 + X-ClassDock-Action', '본문 4KB', 'RSA 서명 검증'],
+    snippet: `GET  /trial-status   → { 만료일 · 남은 날 · 저장 오류 … }
+POST /trial-license  본문 "CDT1.<대상>.<YYYY-MM-DD>.<RSA-SHA256 서명 base64>"  → ok | 오류 코드`,
+    note:
+      'pack1.ps1 로 만든 체험판에만 컴파일되고 일반 EXE 에는 코드도 키도 없습니다. 라이선스는 RSA 공개키로만 검증해 EXE 에서 발급 키를 뽑을 수 없습니다. ' +
+      '시계 되돌리기는 DPAPI 로 감싼 clock.bin 의 마지막 본 시각과 비교하는데, 파일을 지우면 그 기록도 사라집니다.',
+  },
+  {
+    sectionIds: ['launcher-save', 'storage-settings'],
+    kind: 'GET',
+    title: '/workspace-storage-info — 작업공간 파일 크기',
+    endpoints: ['/workspace-storage-info'],
+    source: 'desktop/launcher.cs',
+    file: 'desktop/launcher.cs',
+    at: 'else if (method == "GET" && path == "/workspace-storage-info")',
+    when: '설정의 저장 공간 칸을 열 때',
+    tags: ['토큰 필요', '메타데이터만'],
+    snippet: `GET /workspace-storage-info  → {"bytes": 123456789}`,
+    note: '큰 작업공간을 메모리에 올리지 않고 FileInfo 의 길이만 읽습니다(WorkspaceLock 아래). /workspace-load 로 받아 길이를 재던 방식보다 수백 MB 가볍습니다.',
+  },
+  {
+    sectionIds: ['launcher-save', 'video-edit'],
+    kind: 'GET/POST',
+    title: '/choose-source-files · /choose-source-files-status — 원본 파일 고르기 창',
+    endpoints: ['/choose-source-files', '/choose-source-files-status'],
+    source: 'desktop/launcher.cs',
+    file: 'desktop/launcher.cs',
+    at: 'else if (method == "POST" && path == "/choose-source-files")',
+    when: '영상 편집 자료함에 파일을 넣을 때 — 폴더가 아니라 파일 몇 개만 고르고 싶을 때',
+    tags: ['토큰 필요', 'X-ClassDock-Action', '창은 비동기(열림 → 상태 폴링)'],
+    snippet: `POST /choose-source-files         → opened | opening   (Windows 파일 열기 창)
+GET  /choose-source-files-status  → { 상태 · 고른 파일의 폴더 ID·상대 경로 }`,
+    note: '폴더 고르기(/choose-source-folder)와 같은 모양입니다. 사용자가 OS 창에서 고른 곳만 등록되므로, 브라우저가 경로를 지어내 원본 폴더를 넓힐 수 없습니다.',
   },
 
   // ── EXE 로컬 서버 — JavaScript npm ───────────────────
@@ -850,6 +1036,75 @@ GET  /media-stream?t=            200 / 206 Partial Content (Range), 표가 없�
     note:
       'dim·sec 는 런처가 범위로 누르고 파일 경로는 인용 함수로 감쌉니다. 변환은 다른 영상 변환과 같은 잠금으로 한 번에 하나만 돕니다. ' +
       '원래 길이를 머리글로 돌려줘 앱이 "앞부분만 넣었다" 고 말할 수 있게 합니다.',
+  },
+
+  {
+    sectionIds: ['launcher-convert-sqlite', 'video-edit'],
+    kind: 'POST',
+    title: '/edit-media-path · /trim-media-path 외 — 영상 사본 작업',
+    endpoints: ['/edit-media-path', '/trim-media-path', '/concat-media-path', '/reverse-media-path', '/ramp-media-path', '/stabilize-media-path', '/voice-clean-path'],
+    source: 'desktop/launcher.cs',
+    file: 'desktop/launcher.cs',
+    at: 'else if (method == "POST" && path.StartsWith("/edit-media-path?", StringComparison.Ordinal))',
+    when: '영상 보기·영상 편집에서 구간 빼기·자르기·이어 붙이기·거꾸로·속도 램프·흔들림 줄이기·목소리 다듬기를 고를 때',
+    tags: ['토큰 필요', '등록된 원본 폴더 안만', '작업표(진행률·중지)', 'ffmpeg'],
+    snippet: `POST /edit-media-path?id=<폴더ID>&in=<상대경로>&out=<상대경로>&op=cut|audio-m4a|mute|rotate-cw|gif|subtitle…&cuts=…
+POST /trim-media-path?…&start=<ms>&end=<ms>&mode=exact   (exact 면 다시 인코딩, 아니면 키프레임 복사)
+POST /concat-media-path · /reverse-media-path(60초까지) · /ramp-media-path(10분까지)
+POST /stabilize-media-path · /voice-clean-path
+  → {"job":"…"}  진행률·중지는 /convert-media-job · /convert-media-cancel`,
+    note:
+      '모두 원본·결과를 "폴더 ID + 상대 경로" 로만 받아 ResolveSourceFolderFilePath 로 등록된 폴더 안인지 확인하고, 진행은 경로 방식 변환과 같은 작업표·대기열(QueueMediaJob)을 씁니다. ' +
+      '거꾸로·램프·흔들림 줄이기의 길이 상한은 화면 상수(VEDIT_REVERSE_MAX 등)와 짝을 이룹니다.',
+  },
+  {
+    sectionIds: ['video-edit', 'launcher-convert-sqlite'],
+    kind: 'POST',
+    title: '/timeline-export-path — 영상 편집 문서 내보내기',
+    endpoints: ['/timeline-export-path'],
+    source: 'desktop/launcher.cs',
+    file: 'desktop/launcher.cs',
+    at: 'else if (method == "POST" && path.StartsWith("/timeline-export-path?", StringComparison.Ordinal))',
+    when: '.vedit 편집기에서 내보내기를 누를 때',
+    tags: ['토큰 필요', 'JSON 본문', '작업 폴더(임시)', 'MP4·HEVC·ProRes·WebM'],
+    snippet: `POST /timeline-export-path?id=<폴더ID>&out=<상대경로>&w=1920&h=1080&fps=30&q=23&fmt=mp4
+  본문: 타임라인 JSON(갈래별 조각 · 글자는 화면 크기 PNG · 사진은 data URL)
+  → {"job":"…"}   실패하면 작업 폴더를 지운다`,
+    note:
+      '출력 크기는 160~3840 짝수, fps 10~60, 화질은 14·18·23 중 하나만 받고, 원본은 다시 등록 폴더 안인지 확인하며, 스타일 문자열은 허용 목록으로 거릅니다. ' +
+      'fps 검사는 `< 10 || > 60` 꼴이라 NaN 이 통과합니다(ffmpeg 단계에서 실패).',
+  },
+  {
+    sectionIds: ['video-edit', 'launcher-convert-sqlite'],
+    kind: 'GET',
+    title: '/media-probe · /media-peaks · /media-loudness · /media-scenes · /media-frame — 영상 분석',
+    endpoints: ['/media-probe', '/media-peaks', '/media-loudness', '/media-scenes', '/media-frame'],
+    source: 'desktop/launcher.cs',
+    file: 'desktop/launcher.cs',
+    at: 'else if (method == "GET" && path.StartsWith("/media-probe?", StringComparison.Ordinal))',
+    when: '영상 편집기에 자료를 넣을 때(길이·코덱), 파형을 그릴 때, 크기(LUFS)를 잴 때, 장면 바뀌는 곳을 찾을 때, 브라우저가 못 트는 코덱의 정지 화면이 필요할 때',
+    tags: ['토큰 필요', '등록된 원본 폴더 안만', 'ffmpeg 없으면 501'],
+    snippet: `GET /media-probe?id=&path=      → { 길이·영상/소리 트랙·회전… }
+GET /media-peaks?id=&path=      → 10ms 마다 1바이트(0~255), 소리 없으면 빈 본문
+GET /media-loudness?id=&path=   → { 통합 LUFS · 범위 · 참 최고 }
+GET /media-scenes?id=&path=     → [[초, 점수], …]  (민감도는 화면이 고른다)
+GET /media-frame?id=&path=&t=<ms>  → JPEG 한 장(긴 변 1920 까지)`,
+    note: '분석 결과를 화면이 받아 판단(장면 민감도 등)하고, 런처는 측정값만 돌려줍니다. 오류 문구에 FlattenMessage(ex) 를 붙여 돌려주므로 로컬 경로가 응답에 섞일 수 있지만, 모두 토큰이 있는 같은 앱 페이지만 받습니다.',
+  },
+  {
+    sectionIds: ['video-edit', 'launcher-convert-sqlite'],
+    kind: 'GET/POST',
+    title: '/media-proxy-* · /nest-cache — 미리보기 사본과 중첩 편집 캐시',
+    endpoints: ['/media-proxy-', '/media-proxy-start', '/media-proxy-status', '/nest-cache'],
+    source: 'desktop/launcher.cs',
+    file: 'desktop/launcher.cs',
+    at: 'else if ((method == "GET" && path.StartsWith("/media-proxy-status?", StringComparison.Ordinal))',
+    when: '큰 원본을 미리보기에서 부드럽게 틀 사본이 필요할 때, .vedit 안에 품은 .vedit 의 미리 만든 MP4 를 찾을 때',
+    tags: ['토큰 필요', '앱 캐시 폴더에만', '작업 번호'],
+    snippet: `GET  /media-proxy-status?id=&path=  → { 있으면 재생 표를 받을 폴더 ID·이름 }
+POST /media-proxy-start?id=&path=   → { job }
+GET  /nest-cache?key=<문서 내용 열쇠>  → { 자리 · 있는지 }  없으면 앱이 그 자리로 내보낸다`,
+    note: '사본·중첩 결과를 사용자 폴더가 아니라 앱 캐시 폴더에만 둬, 원본 옆에 파일이 늘지 않습니다. 중첩 열쇠는 문서 내용과 크기·fps·자식 열쇠로 정해져(veditNestKey) 내용이 바뀌면 자연히 새로 만듭니다.',
   },
 
   // ── EXE 로컬 서버 — 시험지 ───────────────────────────
@@ -1249,7 +1504,7 @@ GET /weather-typhoon · /weather-typhoon-fcst?seq=27&tmfc=202610021600
     endpoints: ['/market-days'],
     source: 'desktop/launcher.cs',
     file: 'desktop/launcher.cs',
-    at: "|| path.StartsWith(\"/market-days?\", StringComparison.Ordinal)))",
+    at: "|| path.StartsWith(\"/market-days?\", StringComparison.Ordinal)",
     when: '지도의 장날 단추를 처음 누를 때(브라우저가 이레 동안 담아 둠)',
     tags: ['토큰 필요', '공공데이터포털 키', '표준데이터 활용신청', '캐시 하루'],
     snippet: `GET /market-days?page=1   1000줄씩, 쪽 번호 1~9 만
@@ -1308,6 +1563,106 @@ GET /neis?svc=mealServiceDietInfo&ATPT_OFCDC_SC_CODE=B10&SD_SCHUL_CODE=…&MLSV_
   실패: 400 · 428 키 · 429 한도 · 503
 GET /neis-key-status · POST /neis-key?remember=1 · DELETE /neis-key`,
     note: '서비스마다 받을 수 있는 변수 이름을 표로 두고 변수마다 모양을 봅니다. 캐시는 학교 정보 하루 · 학사일정 12시간 · 급식·시간표 3시간이고, 샘플과 키 응답은 칸을 나눕니다.',
+  },
+
+  {
+    sectionIds: ['launcher-map', 'map-public-layers-overview'],
+    kind: 'GET',
+    title: '/air-quality-* · /tourism-* · /public-map-* 외 — 공공데이터 생활 지도',
+    endpoints: ['/air-quality-', '/tourism-', '/public-map-', '/protection-zones', '/parking-fees', '/ev-chargers', '/ev-charger-status'],
+    source: 'desktop/launcher.cs',
+    file: 'desktop/launcher.cs',
+    at: '|| path.StartsWith("/air-quality-", StringComparison.Ordinal)',
+    when: '지도에서 미세먼지·관광·축제·생활 지도(AED·응급실·약국…)·보호구역·주차요금·전기차 충전기 단추를 누를 때',
+    tags: ['토큰 필요', '공공데이터포털 키(런처에만)', '서비스별 활용신청', '캐시·오래된 자료 표시'],
+    snippet: `GET /air-quality-stations?page= · /air-quality-readings?page=
+GET /tourism-nearby · -festivals · -standard-festivals · -standard-events · -common · -intro · -durunubi-routes · -durunubi-courses
+GET /public-map-<갈래>?…   (child · aed · er · shops · pharmacy · camp · pet)
+GET /protection-zones?sgg=&page= · /parking-fees?page= · /ev-chargers?district=&page= · /ev-charger-status?…
+  → 200 + X-ClassDock-Bus-Fetched-At · X-ClassDock-Bus-Stale
+  → 428 키 없음/거절(활용신청 안내) · 429 한도 · 503 그 밖`,
+    note:
+      '버스·항공·여객선·날씨·장날과 같은 분기 하나가 받습니다 — 경로를 kind 로 바꾸고(삼항 사슬), kind 마다 값을 뽑아 ValidJejuBusValue 로 검사한 뒤 TryJejuBus 가 키·캐시·오류를 함께 처리합니다. ' +
+      '덕분에 키 관리·캐시·오류 알림이 한 벌이지만, 이름(TryJejuBus · bus-bad-request · X-ClassDock-Bus-*)은 제주 버스 시절 그대로이고 분기 조건과 kind 사슬이 마흔 갈래를 넘었습니다. 새 갈래를 더할 때 세 곳(조건 · kind · 값)을 함께 고쳐야 하는 구조라, 표 하나로 모을 때가 됐습니다.',
+  },
+  {
+    sectionIds: ['launcher-map', 'durunubi-map'],
+    kind: 'GET',
+    title: '/tourism-durunubi-gpx — 코리아둘레길 코스 선',
+    endpoints: ['/tourism-durunubi-gpx'],
+    source: 'desktop/launcher.cs',
+    file: 'desktop/launcher.cs',
+    at: 'else if (method == "GET" && path.StartsWith("/tourism-durunubi-gpx?", StringComparison.Ordinal))',
+    when: '걷기길 층에서 코스를 고를 때',
+    tags: ['토큰 필요', '경로 정규식 두 꼴만', '리다이렉트 안 따라감', '8MB', 'DTD 금지', '하루 캐시'],
+    snippet: `GET /tourism-durunubi-gpx?path=/data/koreamobility/file/2025/04/<32자리 16진>.gpx
+                            또는 /data/koreamobility/course/summap/T_CRS_MNG<10자리>.gpx
+  → 점을 줄인 좌표 JSON (코스 하나 170~300KB → 수십 KB)`,
+    note:
+      '브라우저가 준 주소로 바깥 요청을 내는 유일한 지도 경로라 가장 단단히 묶었습니다 — 정해진 두 꼴의 경로만 받아 https://www.durunubi.kr 에 붙이고, 리다이렉트를 따라가지 않으며, 8MB 를 넘으면 끊고, XML 은 DTD·외부 참조를 금지한 채 읽습니다. ' +
+      '임의 주소를 대신 받아 오는 통로(SSRF)가 될 수 있는 자리를 처음부터 막은 좋은 예입니다.',
+  },
+  {
+    sectionIds: ['launcher-transit', 'train-map', 'transit-route-map'],
+    kind: 'GET',
+    title: '/train-* · /transit-path · /transit-place — 열차 시간표와 서울 환승경로',
+    endpoints: ['/can-proxy-train', '/train-', '/transit-path', '/transit-place'],
+    source: 'desktop/launcher.cs',
+    file: 'desktop/launcher.cs',
+    at: '|| path.StartsWith("/train-", StringComparison.Ordinal)',
+    when: 'KTX 층에서 역·구간 시간표를 볼 때, 대중교통 길찾기를 할 때',
+    tags: ['토큰 필요', '공공데이터포털 키', 'TAGO 열차정보', '서울 환승경로 활용신청 따로'],
+    snippet: `GET /can-proxy-train → yes
+GET /train-cities · /train-grades · /train-stations?city=&page= · /train-schedule?from=&to=&date=&page=
+GET /transit-path?mode=mix|subway|bus&sx=&sy=&ex=&ey=   (WGS84 경도·위도)
+GET /transit-place?q=<이름>`,
+    note: '같은 공공데이터 분기를 씁니다. 화면(train-api.js · transit-route-api.js)이 역 ID·날짜·수도권 둘레를 먼저 검사하고, 런처가 kind 별 값 검사를 한 번 더 합니다.',
+  },
+  {
+    sectionIds: ['launcher-transit', 'flight-map'],
+    kind: 'GET',
+    title: '/flight-board-icn · /flight-search-icn — 인천공항 국제선',
+    endpoints: ['/flight-board-icn', '/flight-search-icn'],
+    source: 'desktop/launcher.cs',
+    file: 'desktop/launcher.cs',
+    at: '|| path.StartsWith("/flight-board-icn?", StringComparison.Ordinal) || path.StartsWith("/flight-search-icn?", StringComparison.Ordinal)',
+    when: '항공 층에서 인천공항 국제선 출발·도착 게시판을 보거나 편명을 찾을 때',
+    tags: ['토큰 필요', '공공데이터포털 키', '인천국제공항공사 활용신청'],
+    snippet: `GET /flight-board-icn?io=O|I&page=1..3   → 출발(O)·도착(I) 게시판(공동운항 편 묶기는 화면이)
+GET /flight-search-icn?io=O|I&fln=<편명>  → 편명은 대문자로 맞춰 정규식 검사·캐시 열쇠에`,
+    note: '국내 공항 게시판(/flight-board · /flight-search)과 같은 분기·같은 키를 쓰고 kind 이름만 다릅니다(icn-flights · icn-flight).',
+  },
+  {
+    sectionIds: ['launcher-map', 'road-incidents'],
+    kind: 'GET/POST/DELETE',
+    title: '/road-incidents · /seoul-open-key* — 서울 열린데이터광장',
+    endpoints: ['/can-proxy-seoul-open', '/road-incidents', '/seoul-open-key', '/seoul-open-key-status'],
+    source: 'desktop/launcher.cs',
+    file: 'desktop/launcher.cs',
+    at: 'else if (method == "GET" && path.StartsWith("/road-incidents?", StringComparison.Ordinal))',
+    when: '지도의 돌발정보 층을 켤 때, 설정에서 서울 일반 인증키를 넣거나 지울 때',
+    tags: ['토큰 필요', '키 경로는 X-ClassDock-Action', '서울 일반 인증키(지하철 키와 다름)', 'remember=1 이면 DPAPI'],
+    snippet: `GET    /road-incidents?kind=info|main|sub&page=1..N[&refresh=1]  → XML 그대로(+ X-ClassDock-Fetched-At · Stale)
+GET    /seoul-open-key-status
+POST   /seoul-open-key?remember=1   본문: 키
+DELETE /seoul-open-key`,
+    note: 'kind 는 세 갈래, 쪽 번호는 상한(SeoulOpenMaxPages)까지만 받습니다. 갱신 단추는 3분 묶음을 건너뛰되 코드표(main·sub)는 그대로 둡니다. 키는 기억하기를 고를 때만 DPAPI 로 감싸 파일에 둡니다.',
+  },
+  {
+    sectionIds: ['launcher-map', 'rest-areas'],
+    kind: 'GET/POST/DELETE',
+    title: '/rest-areas · /expressway-key* — 고속도로 공공데이터',
+    endpoints: ['/can-proxy-expressway', '/rest-areas', '/expressway-key', '/expressway-key-status'],
+    source: 'desktop/launcher.cs',
+    file: 'desktop/launcher.cs',
+    at: 'else if (method == "GET" && path.StartsWith("/rest-areas?", StringComparison.Ordinal))',
+    when: '지도의 휴게소 층을 켤 때, 설정에서 고속도로 공공데이터 키를 넣거나 지울 때',
+    tags: ['토큰 필요', '키 경로는 X-ClassDock-Action', '고속도로 공공데이터 키(공공데이터포털 키와 다름)'],
+    snippet: `GET    /rest-areas?kind=…&page=&rows=&code=[&refresh=1]   (ValidRestAreaQuery 로 검사)
+GET    /expressway-key-status
+POST   /expressway-key?remember=1   본문: 키
+DELETE /expressway-key`,
+    note: '휴게소 편의시설 목록의 망가진 줄을 쪼개 다시 묻는 일은 화면(rest-areas.js)이 rows 를 99 → 11 → 1 로 줄여 가며 하고, 런처는 그 rows·page 를 범위 검사만 합니다.',
   },
 
   // ── EXE 로컬 서버 — 사진첩 ───────────────────────────

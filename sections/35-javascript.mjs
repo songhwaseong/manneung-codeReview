@@ -21,7 +21,7 @@ export default ({ manifest, helpers, rootDir }) => {
         {
           title: 'Python 계층 다음에 놓이는 이유',
           body:
-            'js-editor.js 가 createPythonEditor·saveTextDoc·채점 테스트 창처럼 Python 편집기에서 먼저 만든 공용 UI를 재사용합니다. ' +
+            'js-editor.js 가 buildCodeEditor(python-editor.js)·saveTextDoc(code-viewer.js)·채점 테스트 창처럼 Python 편집기 쪽에서 먼저 만든 공용 UI를 재사용합니다. ' +
             'manifest 는 code-viewer.js·python-editor.js·js-libraries.js·js-runtime.js 가 먼저 와야 한다고 명시합니다.',
         },
         {
@@ -96,7 +96,7 @@ export default ({ manifest, helpers, rootDir }) => {
         {
           title: '문서별 상태',
           body:
-            'pdf-signer-js-libraries: 접두사의 localStorage 키에 선택을 저장합니다. 내 파일은 최대 8개, 파일당 512KB, 합계 1MB이며 알 수 없는 항목은 복원할 때 버립니다.',
+            'classdock-js-libraries: 접두사의 localStorage 키에 선택을 저장합니다. 내 파일은 최대 8개, 파일당 512KB, 합계 1MB이며 알 수 없는 항목은 복원할 때 버립니다.',
         },
         {
           title: 'npm은 EXE 전용',
@@ -204,7 +204,7 @@ export default ({ manifest, helpers, rootDir }) => {
         },
         {
           title: '채점 저장 분리',
-          body: '테스트 편집 창은 Python과 같지만 pdf-signer-js-grade: 접두사를 써 같은 파일명의 Python 채점 설정과 섞이지 않습니다.',
+          body: '테스트 편집 창은 Python과 같지만 classdock-js-grade: 접두사를 써 같은 파일명의 Python 채점 설정과 섞이지 않습니다.',
         },
         {
           title: '라이브러리 선택 UI',

@@ -33,6 +33,12 @@ export default ({ manifest, helpers, rootDir }) => {
   const registered = LAYER_FILES.filter((file) => (manifest.moduleBoundaries ?? []).some((item) => item.file === file)).length;
   const capture = captureList(rootDir);
   const mapDeps = (manifest.scriptDependencies ?? {})['map-viewer.js'] ?? [];
+  const PUBLIC_FILES = [
+    'public-map-data.js', 'air-quality.js', 'tourism-map.js', 'protection-zones.js', 'parking-fees.js', 'ev-chargers.js',
+    'weather-alerts.js', 'durunubi-map.js', 'road-incidents.js', 'rest-areas.js', 'train-api.js', 'train-stations-data.js',
+    'train-map.js', 'transit-route-api.js', 'transit-route-map.js',
+  ];
+  const publicRegistered = PUBLIC_FILES.filter((file) => (manifest.moduleBoundaries ?? []).some((item) => item.file === file)).length;
 
   return [
     sec({
@@ -296,6 +302,7 @@ export default ({ manifest, helpers, rootDir }) => {
         '끝자리 집합으로 바꿔 판정합니다(2·7일장 = 2·7·12·17·22·27일). 목록은 한 해 단위로 바뀌어 브라우저에 이레 동안 담아 둡니다.',
       files: [
         { path: 'tests/market-days.test.js', label: 'market-days.test.js', description: '개설주기 글 풀기·31일·실제 응답 봉투' },
+        { path: 'docs/장날-데이터-점검-20261007.md', label: '장날-데이터-점검-20261007.md', description: '장날이 안 나오던 오류를 실제 자료로 점검한 기록' },
       ],
       notes: [
         {
@@ -398,6 +405,151 @@ export default ({ manifest, helpers, rootDir }) => {
             '테스트로 붙들고, "보정 없는 중부원점은 동서로 250m 남짓 어긋난다" 같은 틀리기 쉬운 경우를 따로 시험합니다.',
         },
       ],
+    }),
+
+    // ---- 2026-10-09~11-03 에 더해진 공공데이터 층(생활 지도·교통·관광) ----
+    sec({
+      id: 'map-public-layers-overview',
+      category: '7. document-editors',
+      group: G,
+      title: '지도 공공데이터 층 개요 — 생활 지도 · 열차 · 대중교통 길찾기 · 관광 · 안전',
+      subtitle: `${PUBLIC_FILES.length}개 파일 — 같은 mount 모양, 키는 런처에만, 문서에는 아무것도 쓰지 않는다`,
+      summary:
+        '앞의 항공·여객선·날씨 층 다음으로 한 달 사이 열두 갈래가 더 붙었습니다 — 미세먼지(에어코리아), 관광지·축제(TourAPI·지자체 표준자료), 어린이·노인·장애인 보호구역(경찰청), ' +
+        '주차요금(전국주차장 표준자료), 전기차 충전기(환경공단), 기상특보·지진(기상청), 코리아둘레길(두루누비 GPX), 서울 돌발정보(열린데이터광장), 고속도로 휴게소·주유 가격(도로공사), ' +
+        'KTX 역·열차 시간표(TAGO), 서울 대중교통 길찾기, 그리고 사고 다발지역·AED·응급실·상권·약국·캠핑장·반려동물 동반 장소를 한 파일로 묶은 생활 지도(public-map-data.js).',
+      usage: [
+        {
+          title: '앞 층들과 같은 약속',
+          body:
+            'mount({ map, stage, toolRow, doc, t, movePanel }) 하나를 내놓고, 키는 런처에만 두며, 임시 층은 .map 에 쓰지 않습니다. 지도를 옮기거나 갈래를 바꿔도 API 를 다시 부르지 않고 받은 목록을 다시 거릅니다 — ' +
+            '파일마다 머리말에 그 약속을 다시 적어 두었습니다. map-viewer.js 는 typeof 로 있으면 붙입니다.',
+        },
+        {
+          title: '실측을 머리말에 남긴다',
+          body:
+            '"2026-10-11 실측" 처럼 날짜와 함께 API 의 실제 모양을 적습니다 — 좌표가 위도·경도 중 어느 쪽인지(에어코리아 dmX=위도), 어느 좌표계인지(돌발정보·보호구역 EPSG:5181, 근거 주소까지), ' +
+            '어느 줄에서 서버가 늘 오류를 내는지(휴게소 편의시설 145번째 줄 → 99 → 11 → 1줄로 쪼개 그 줄만 빠뜨림), 서울 밖이면 어떤 오류 코드가 오는지. 명세서에 없는 것들이라, 다음 사람이 같은 실험을 되풀이하지 않게 합니다.',
+        },
+        {
+          title: '키 거절을 신청 안내로',
+          body:
+            '공공데이터포털 키는 하나지만 활용신청은 서비스마다 따로라, 키가 거절되면 각 층이 "어느 서비스를 신청하라" 고 알리고 data-go-apply.js 가 그 문구 끝에 신청 페이지 링크를 붙입니다. 설정의 활용신청 목록·docs/API-인증키-안내.md 와 같은 서비스 번호를 씁니다.',
+        },
+      ],
+      files: [
+        { path: 'tests/map-tool-dock.test.js', label: 'map-tool-dock.test.js', description: '도구 배치·자동 숨김' },
+        { path: 'tests/map-clear-items.test.js', label: 'map-clear-items.test.js', description: '지우기 범위와 개별 삭제' },
+      ],
+      notes: [
+        {
+          type: 'good',
+          label: 'Good',
+          body:
+            '바깥 API 값을 화면에 넣는 곳이 모두 DOM 을 만들고 textContent 로 채웁니다 — 팝업·풍선 도움말 열두 갈래를 훑었을 때 API 값을 innerHTML 로 넣는 자리가 없었습니다. ' +
+            '관광 사진 주소는 tong.visitkorea.or.kr 의 /cms/resource/ 아래 그림 확장자일 때만, 계정·포트·쿼리 없이 받아들입니다(photoUrl). 공공 API 가 돌려준 값을 믿지 않는다는 원칙이 층마다 지켜졌습니다.',
+        },
+        {
+          type: 'good',
+          label: 'Good',
+          body:
+            '"모르면 지어내지 않는다" 가 일관됩니다 — 보호구역은 다른 좌표계를 추측하거나 반경 원으로 대신하지 않고, 주차장은 시간·요금이 비면 무료로 바꾸지 않고 일일권을 자동 상한으로 가정하지 않으며, ' +
+            '특보는 특보구역 경계가 없어 시군구에 놓을 때 "일부" 로 표시하고, 대중교통 길찾기는 답에 선 모양이 없어 곧은 선이라고 밝힙니다. 응급실 병상은 "수용을 보장하지 않는다", 119 안내까지 붙였습니다.',
+        },
+        {
+          type: 'info',
+          label: 'Info',
+          body:
+            `이번에 붙은 MN* 전역(MNAirQuality · MNTourism · MNParkingFees …)은 manifest 의 moduleBoundaries 에 등록되지 않았습니다(이 묶음 ${PUBLIC_FILES.length}개 중 ${publicRegistered}개). ` +
+            '앞 층들에 대해 적은 것과 같은 지적입니다 — map-viewer.js 가 typeof 로 감싸 두어, 로드 순서가 어긋나면 그 층 단추가 오류 없이 사라집니다. 다만 map-viewer.js 의 scriptDependencies 에 화면 파일이 모두 들어 있어 check-source.js 가 순서는 지켜 줍니다.',
+        },
+      ],
+    }),
+
+    mod('public-map-data.js', {
+      group: G,
+      title: 'public-map-data.js — 생활 지도 (MNPublicMapData)',
+      subtitle: '사고 다발지역 · AED · 응급실 · 상권 · 약국 · 캠핑장 · 반려동물 동반',
+      summary:
+        '공공데이터포털 서비스 여러 개를 CONFIG 표 한 곳(갈래마다 서비스 번호·색·출처·캐시 시간·안내문)으로 묶었습니다. 응급실은 1분, AED·상권은 1시간, 사고 통계는 하루 캐시합니다. ' +
+        '위치 조회는 사용자가 고른 중심으로만 하고, 갈래마다 mount 를 따로 불러 도구막대 단추가 갈래 수만큼 생깁니다.',
+      files: [{ path: 'tests/public-map-data.test.js', label: 'public-map-data.test.js', description: '갈래별 정규화·캐시·안내문' }],
+      notes: [
+        { type: 'good', label: 'Good', body: '갈래를 코드 분기 대신 CONFIG 표로 늘려, 캠핑장·반려동물 동반 장소를 더할 때 표 한 줄과 정규화 함수만 보탰습니다. 안내문이 "실제 사용 가능 여부는 설치기관에 확인" 처럼 자료의 한계를 표 안에 함께 둡니다.' },
+      ],
+    }),
+    mod('air-quality.js', {
+      group: G, title: 'air-quality.js — 미세먼지 지도 (MNAirQuality)', subtitle: '에어코리아 측정소 · 등급 색',
+      summary: '측정소 좌표와 관측값이 다른 API 라 측정소 코드 또는 이름·시도로 맞추고, 이름이 모호하면 엉뚱한 곳에 찍지 않습니다. 측정소 목록은 이레, 관측은 10분 캐시합니다.',
+      files: [{ path: 'tests/air-quality.test.js', label: 'air-quality.test.js', description: '측정소 맞추기·등급·캐시' }],
+    }),
+    mod('tourism-map.js', {
+      group: G, title: 'tourism-map.js — 주변 관광·축제 (MNTourism)', subtitle: 'TourAPI + 전국문화축제·공연행사 표준자료',
+      summary: '현재 지도 주변 관광지의 사진·설명을 보이고, 고른 여행 기간과 일정이 겹치는 축제·공연을 표시합니다. 지도 이동으로 API 를 다시 부르지 않습니다.',
+      files: [{ path: 'tests/tourism-map.test.js', label: 'tourism-map.test.js', description: '기간 겹침·사진 주소 검사·표준자료 합치기' }],
+    }),
+    mod('protection-zones.js', {
+      group: G, title: 'protection-zones.js — 우리 동네 보호구역 (MNProtectionZones)', subtitle: '경찰청 WKT 경계 · EPSG:5181',
+      summary: '시군구별 보호구역 경계(SRID 없는 평면 WKT)를 경찰청 공식 지도와 같은 EPSG:5181 로 풀어 그립니다. 근거로 경찰청 지도 스크립트 주소를 머리말에 남겼습니다.',
+      files: [{ path: 'tests/protection-zones.test.js', label: 'protection-zones.test.js', description: 'WKT 해석·좌표 변환' }],
+    }),
+    mod('parking-fees.js', {
+      group: G, title: 'parking-fees.js — 주차요금 비교 (MNParkingFees)', subtitle: '전국 목록을 IndexedDB 에 이레',
+      summary: '전국주차장 표준자료를 페이지 끝까지(50쪽까지) 받아 지도 중심 거리로 비교하고 예상 요금을 셉니다. 전국 자료는 localStorage 용량을 넘을 수 있어 별도 IndexedDB 에 담고, 저장이 안 되면 메모리로 계속 씁니다.',
+      files: [{ path: 'tests/parking-fees.test.js', label: 'parking-fees.test.js', description: '요금 계산·누락 값을 무료로 보지 않음' }],
+    }),
+    mod('ev-chargers.js', {
+      group: G, title: 'ev-chargers.js — 전기차 충전기 (MNEvChargers)', subtitle: '전체 + 최근 10분 변경분',
+      summary: '처음에 전체 상태를 받고 그 뒤로 최근 10분 변경분을 합칩니다. 8분이 지나면 전체를 다시 받아 변경분 사이의 빈틈을 막고, statUpdDt 는 "마지막 상태 변경 시각" 이지 확인 시각이 아님을 구분합니다.',
+      files: [{ path: 'tests/ev-chargers.test.js', label: 'ev-chargers.test.js', description: '변경분 합치기·상태 코드·오래된 자료 표시' }],
+    }),
+    mod('weather-alerts.js', {
+      group: G, title: 'weather-alerts.js — 특보·지진 (MNWeatherAlerts)', subtitle: '특보구역 이름 → 시군구·시도 근사',
+      summary: '기상특보 현황 글을 풀어 특보구역 이름을 시군구(없으면 시도)에 놓아 색칠하고, 이름 그대로가 아니면 "일부" 로 표시합니다. 바다 특보는 목록으로만, 지진은 사흘 치를 발생 시각으로 묶습니다. 경계는 색칠 지도와 같은 내장 행정경계를 씁니다.',
+      files: [{ path: 'tests/weather-alerts.test.js', label: 'weather-alerts.test.js', description: '특보 글 해석·지진 묶기' }],
+    }),
+    mod('durunubi-map.js', {
+      group: G, title: 'durunubi-map.js — 코리아둘레길 (MNDurunubi)', subtitle: '코스 목록 + 런처가 줄인 GPX',
+      summary: '코스 목록에는 좌표가 없어 GPX 주소만 받고, 런처(/tourism-durunubi-gpx)가 durunubi.kr 의 GPX 를 받아 점을 줄여(170~300KB → 수십 KB) 넘깁니다. 공개 API 에 일부 코스만 있다는 실측도 적어 두었습니다.',
+      files: [{ path: 'tests/durunubi-map.test.js', label: 'durunubi-map.test.js', description: '코스 정규화·선 그리기' }],
+    }),
+    mod('road-incidents.js', {
+      group: G, title: 'road-incidents.js — 서울 돌발정보 (MNRoadIncidents)', subtitle: '공사·사고·행사 통제 · EPSG:5181',
+      summary: '서울 열린데이터광장 돌발정보를 받아 중부원점 TM 좌표를 풀어 찍습니다(봉은교 공사 지점으로 맞춰 봄). 유형 이름은 같은 키의 코드표에서 받고, 못 받으면 확인한 다섯 가지만 내장으로 씁니다.',
+      files: [{ path: 'tests/road-incidents.test.js', label: 'road-incidents.test.js', description: 'XML 해석·좌표·코드표 대체' }],
+    }),
+    mod('rest-areas.js', {
+      group: G, title: 'rest-areas.js — 고속도로 휴게소 (MNRestAreas)', subtitle: '위치·편의시설·주유 가격을 코드와 이름으로 잇기',
+      summary:
+        '도로공사 자료의 위치 목록·편의시설 목록·음식/테마·주유소를 서로 다른 열쇠(serviceAreaCode·stdRestCd·이름)로 잇습니다. 위치 목록에 없는 새 휴게소 42곳은 카카오 장소 검색으로 찾은 좌표(KAKAO_FIXES)를 담았고, ' +
+        '그래도 없으면 카카오 키가 있을 때만 그 자리에서 찾습니다(60곳까지).',
+      files: [{ path: 'tests/rest-areas.test.js', label: 'rest-areas.test.js', description: '목록 잇기·망가진 줄 건너뛰기·주유소 이름 맞추기' }],
+      notes: [
+        { type: 'risk', label: 'Risk', body: 'KAKAO_FIXES 는 손으로 담은 좌표표라, 도로공사 위치 목록이 그 휴게소를 싣기 시작해도 표가 남아 두 자리가 어긋날 수 있습니다. 위치 목록에 생긴 휴게소는 표를 무시하게(또는 표 항목을 경고하게) 해 두면 낡은 좌표가 조용히 이기지 않습니다.' },
+      ],
+    }),
+    mod('train-api.js', {
+      group: G, title: 'train-api.js — TAGO 열차정보 (MNTrainApi)', subtitle: '시간표 — 위치·지연·좌석 없음',
+      summary: '열차 시간표만 다루며 실제 위치·지연·좌석은 없다고 머리말에 밝혔습니다. 역 ID(NAT…)·도시 코드·날짜(YYYYMMDD, 2000~2100, 달력상 있는 날)를 정규식과 Date 왕복으로 검사한 뒤에만 런처에 묻습니다.',
+      files: [{ path: 'tests/train-api.test.js', label: 'train-api.test.js', description: '입력 검사·응답 정규화' }],
+    }),
+    mod('train-stations-data.js', {
+      group: G, title: 'train-stations-data.js — KTX 정차역 표', subtitle: '코레일 시간표 · 철도공단 · OSM(ODbL) 출처',
+      summary: '9개 노선 88개 역의 위치·주소·TAGO 역 ID 를 담은 고정 자료입니다. 자료마다 출처 주소와 확인 날짜를 적고, OSM 자료에는 ODbL 1.0 을 밝혔습니다. TAGO 목록에 없는 평택지제는 ID 를 비워 시간표를 잇지 않습니다.',
+    }),
+    mod('train-map.js', {
+      group: G, title: 'train-map.js — KTX 역 지도와 구간 시간표 (MNTrainMap)', subtitle: '역 표시 · 역 검색 · 구간 시간표',
+      summary: '고정 역 표를 지도에 찍고, 두 역을 고르면 TAGO 구간 시간표를 보입니다. 지도 출처 표시에 OSM 기여자 링크를 붙입니다.',
+      files: [{ path: 'tests/train-controller.test.js', label: 'train-controller.test.js', description: '역 지도·구간 시간표 흐름(서울–부산 실측 시간표 고정 자료로)' }],
+    }),
+    mod('transit-route-api.js', {
+      group: G, title: 'transit-route-api.js — 서울 환승경로 조회 (MNTransitRouteApi)', subtitle: '지하철·버스 조회를 함께 묻고 합치기',
+      summary: '버스+지하철 조회에 지하철만 타는 길이 빠지기도 해 지하철·버스 조회를 함께 묻고, 같은 정류장 사이 버스 여러 대를 한 길로 합칩니다. 서울 자료가 닿는 수도권 둘레 밖은 묻지 않고 화면에서 바로 알립니다.',
+      files: [{ path: 'tests/transit-route.test.js', label: 'transit-route.test.js', description: '응답 합치기·둘레 밖 판정·오류 코드' }],
+    }),
+    mod('transit-route-map.js', {
+      group: G, title: 'transit-route-map.js — 대중교통 길찾기 창 (MNTransitRouteMap)', subtitle: '어디서 타고 갈아타고 내리는지',
+      summary: '출발·도착을 이름으로 찾거나 지도에서 찍어 길을 묻고, 노선 종류(광역·간선·지선·심야)별 색으로 그립니다. 답에 선 모양이 없어 타는 곳과 내리는 곳을 곧게 잇는다고 머리말에 밝혔습니다.',
     }),
   ];
 };

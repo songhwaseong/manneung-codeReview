@@ -9,6 +9,9 @@ export default ({ manifest, helpers, diagrams, rootDir }) => {
   // manifest 안의 구간도 줄 번호로 적지 않는다 — 파일이 늘면 그대로 어긋난다(실제로 어긋났다).
   const manifestRange = (from, to) => anchoredRange(rootDir, 'scripts.manifest.json', { from, to, after: -1 }) ?? undefined;
   const whiteboardNow = linesLabel(rootDir, 'src/js/whiteboard.js');
+  const layerEditorNow = linesLabel(rootDir, 'src/js/layer-editor.js');
+  const videoEditNow = linesLabel(rootDir, 'src/js/video-edit.js');
+  const launcherNow = linesLabel(rootDir, 'desktop/launcher.cs');
   const lazyCount = manifest.vendorScripts.filter((item) => item.lazy).length;
   const layerCount = manifest.applicationLayers.length;
   const dependencyCount = Object.keys(manifest.scriptDependencies ?? {}).length;
@@ -116,7 +119,11 @@ export default ({ manifest, helpers, diagrams, rootDir }) => {
             `08-15~17 의 수학·과학 도구상자로 또 한 번 늘어 지금 ${whiteboardNow}이고, ` +
             '08-17~20 에는 지도(map-viewer.js)가 통째로 새 상위권 파일로 들어왔습니다. ' +
             '다만 같은 기간에 반대 방향의 움직임도 있었습니다 — spreadsheet-viewer.js 에서 수식 엔진을, whiteboard.js 에서 계산 도구를 떼어 냈습니다. ' +
-            '떼어 낸 쪽은 둘 다 DOM 없는 순수 모듈이라, 압력이 없는 구조에서도 분할이 되는 조건("계산과 화면이 갈리는 자리")이 무엇인지는 드러났습니다.',
+            '떼어 낸 쪽은 둘 다 DOM 없는 순수 모듈이라, 압력이 없는 구조에서도 분할이 되는 조건("계산과 화면이 갈리는 자리")이 무엇인지는 드러났습니다. ' +
+            `2026-10~11 에도 같은 모양이 되풀이됐습니다 — 레이어 그림은 사흘 만에 한 함수짜리 layer-editor.js(지금 ${layerEditorNow})를, 영상 편집은 video-edit.js(${videoEditNow})를 더했고, ` +
+            `launcher.cs 는 영상 편집·공공데이터 대리 수신이 들어오며 한 달 사이 ${launcherNow}이 됐습니다. ` +
+            '반면 계산은 이번에도 떨어져 나갔습니다 — 배경 지우기·필터·내용 인식 채우기(layer-cutout·filters·fill), 퍼즐 엔진(*-engine.js), 엑셀 이식 저장·차트 그리기(spreadsheet-package·file-chart)가 모두 DOM 없는 파일로 섰습니다. ' +
+            '화면 함수만 계속 커지는 이 비대칭이, 다음 분할이 "화면을 머리 주석 단위로 나누는" 쪽이어야 함을 보여 줍니다.',
         },
         {
           type: 'risk',

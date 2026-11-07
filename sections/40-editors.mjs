@@ -678,6 +678,12 @@ export default ({ manifest, helpers, rootDir }) => {
     mod('spreadsheet-viewer.js', {
       title: 'spreadsheet-viewer.js — 표 편집기',
       subtitle: '프로젝트 최대 파일',
+      // 리뷰 상한(MAX_LINES)을 넘겨 renderXlsx 시작 줄을 경계로 두 구간으로 싣는다.
+      // 앞쪽은 최상위 순수 함수들이고 renderXlsx 는 끝까지 한 함수라, 이 경계 하나에서만 아무 함수도 잘리지 않는다.
+      ranges: [
+        { label: '셀·병합·차트 도우미', anchor: { from: /^/, to: /^(async )?function renderXlsx\b/, after: -1 }, description: 'renderXlsx 앞의 최상위 함수 — 병합 조정·셀 주소·차트 SVG·가상 스크롤 창·모델 기록' },
+        { label: 'renderXlsx · 내보내기', anchor: { from: /^(async )?function renderXlsx\b/, lines: 1e6 }, description: '표 편집기 화면 전체(한 함수)와 module.exports' },
+      ],
       summary:
         'XLSX/XLS/CSV 로딩과 시트 UI, 셀 편집·선택·복사, 수식 계산, 행/열·병합·서식·필터·정렬, 저장과 새 표 생성을 담당합니다. ' +
         '엑셀 편집의 거의 전 영역을 한 파일에서 다루며, 이 프로젝트에서 가장 큰 파일입니다.',
@@ -745,7 +751,7 @@ export default ({ manifest, helpers, rootDir }) => {
               : '.') +
             ' 시트 렌더링·선택·편집·서식·저장·컨텍스트 메뉴가 이 함수의 지역 변수를 공유하며 얽혀 있어, ' +
             '기능 하나를 떼어내려면 그 클로저에서 무엇을 참조하는지 전부 따라가야 합니다. ' +
-            '이 리뷰 페이지가 구간(range)으로 나누지 않고 통째로 싣는 이유도 같습니다 — 어디를 잘라도 함수 중간이라 경계가 생기지 않습니다.',
+            '이 리뷰 페이지가 이 파일을 renderXlsx 시작 줄 한 곳에서만 둘로 나눠 싣는 이유도 같습니다 — 그 안쪽은 어디를 잘라도 함수 중간이라 경계가 생기지 않습니다.',
         },
         {
           type: 'good',
@@ -773,6 +779,66 @@ export default ({ manifest, helpers, rootDir }) => {
             '읽어도 되면 안 되는 것은 해석만 하고(IMAGE 수식), 되쓸 수 없는 것은 편집을 막습니다(imageProtectedWorkbook). ' +
             '"라이브러리가 지원할 때까지 기다린다"도 "일단 되는 데까지 저장한다"도 아닌 답이고, 셋 다 실패 방향이 안전한 쪽입니다.',
         },
+      ],
+    }),
+
+    mod('spreadsheet-package.js', {
+      title: 'spreadsheet-package.js — XLSX 이식 저장 (MNSpreadsheetPackage)',
+      subtitle: 'ExcelJS 가 버리는 차트·피벗·슬라이서·도형·스파크라인을 원본 그대로',
+      summary:
+        'ExcelJS 는 통합 문서를 통째로 다시 쓰면서 모르는 부품을 버립니다. 그런 부품이 든 파일은 원본 패키지를 바탕으로 두고, ExcelJS 가 새로 쓴 결과에서 "바뀐 칸·행·설정" 만 골라 원본 시트 XML 에 옮깁니다(diffWorksheet → graftWorkbook). ' +
+        '바뀌지 않은 칸의 XML 은 바이트 그대로 남고, 행·열 삽입/삭제와 시트 이름 변경은 차트 범위·도형 위치·메모·피벗 원본 범위에도 똑같이 적용합니다. 현재 시트만 따로 저장(isolateWorksheet)할 때도 참조되는 시트를 숨겨 남깁니다.',
+      usage: [
+        {
+          title: '무엇을 지켜야 하는지 먼저 센다',
+          body: 'preservationNeeds 가 ZIP 부품 경로와 내용(도형 층의 sp·grpSp·cxnSp, 시트의 sparklineGroups)을 훑어 "차트 · 피벗 · 도형 · 스파크라인…" 목록을 만들고, 목록이 비어 있지 않을 때만 이식 저장으로 갑니다. 그림만 있는 도형 층은 ExcelJS 가 다시 쓸 수 있어 넣지 않습니다.',
+        },
+        {
+          title: '실패하면 묻는다',
+          body: '이식 단계에서 난 실패만 spreadsheetGraftFailed 로 표시해, 저장 화면이 "지킬 수 없는 부분을 빼고 저장할까요?" 라고 묻습니다. 앞 단계 오류는 빼고 저장해도 똑같이 실패하므로 묻지 않습니다. 사용자가 동의하지 않으면 손실 저장은 일어나지 않습니다.',
+        },
+      ],
+      files: [
+        { path: 'tests/xlsx-package-graft.test.js', label: 'xlsx-package-graft.test.js', description: '시트 분리·피벗 원본 보존·이름 정의 연쇄·LAMBDA·동적 배열' },
+        { path: 'tests/xlsx-text-preservation.test.js', label: 'xlsx-text-preservation.test.js', description: '바뀌지 않은 칸의 글자·서식 보존' },
+      ],
+      notes: [
+        {
+          type: 'good',
+          label: 'Good',
+          body: '"라이브러리가 버리는 것" 을 라이브러리를 고치지 않고 해결했습니다 — 결과에서 바뀐 부분만 원본에 옮기는 방식이라, 모르는 부품은 아예 건드리지 않아 보존됩니다. 테스트 제목이 피벗 원본을 표 이름·이름 정의로 지정한 경우처럼 실제 엑셀 파일에서 만날 모서리를 하나씩 짚습니다.',
+        },
+        {
+          type: 'risk',
+          label: 'Risk',
+          body:
+            'XML 을 파서 없이 문자열과 정규식(attrs · tagEnd · replaceAtPath)으로 다룹니다. 지원하는 모양 안에서는 원본 바이트를 그대로 남길 수 있는 장점이 있지만, CDATA·주석·드문 이름공간 접두사처럼 예상 밖의 XML 이 오면 태그 끝을 잘못 찾아 패키지를 깨뜨릴 수 있습니다. ' +
+            '이식 결과를 다시 열어(JSZip + 시트 XML 이 짝 맞는 태그인지) 확인하는 검사가 저장 직전에 한 번 있으면, 깨진 파일을 쓰는 대신 "빼고 저장할까요?" 로 넘어갈 수 있습니다.',
+        },
+      ],
+    }),
+
+    mod('spreadsheet-file-chart.js', {
+      title: 'spreadsheet-file-chart.js — 파일 속 차트·도형·스파크라인 그리기 (MNSpreadsheetFileChart)',
+      subtitle: '그리기만 — 저장은 이식 저장이',
+      summary:
+        'XLSX 안의 차트(xl/charts/chartN.xml), 그림 층의 도형·글상자·연결선, 시트 확장 영역의 스파크라인을 읽어 시트 위에 SVG 로 겹쳐 그립니다. 값은 지금 칸에서 다시 읽어(ctx.readRange) 칸을 고치면 바로 바뀌고, 못 읽으면 파일에 든 캐시 값을 씁니다. ' +
+        '막대·꺾은선·영역·원·도넛·분산형과 그 섞임(보조 축 포함)을 그리고, 방사형·거품형·주식형·표면형·엑셀 2016 새 차트는 "저장하면 그대로 남는다" 자리 표시만 그립니다.',
+      files: [
+        { path: 'tests/xlsx-file-chart.test.js', label: 'xlsx-file-chart.test.js', description: '차트·도형·스파크라인 읽기와 SVG' },
+      ],
+      notes: [
+        { type: 'good', label: 'Good', body: '못 그리는 차트를 비슷하게 흉내 내지 않고 "남는다" 고만 알리는 선택이 맞습니다 — 틀린 그림은 사용자가 원본이 바뀐 줄 알게 만듭니다. 그리기와 저장의 책임을 두 파일로 나눠, 그리기가 틀려도 저장되는 부품은 원본 그대로입니다.' },
+      ],
+    }),
+
+    mod('spreadsheet-pivot.js', {
+      title: 'spreadsheet-pivot.js — 기존 Excel 피벗 고치기 (MNSpreadsheetPivot)',
+      subtitle: '단일 행 필드·단일 값 필드만, 나머지는 그대로',
+      summary:
+        '단일 행 필드·단일 값 필드의 일반 집계 피벗만 다시 계산·필터합니다. 그룹·계산 필드·다차원 피벗은 원본 결과와 패키지를 그대로 둡니다. 저장은 피벗 정의·필터와 결과 범위만 고치고 캐시 인덱스를 유지해, Excel 이 refreshOnLoad 로 원본에서 캐시를 다시 만들게 합니다.',
+      notes: [
+        { type: 'info', label: 'Info', body: '지원 범위를 머리말 첫 줄에 적고 그 밖은 손대지 않는 좁은 기능입니다. 이 파일만의 단위 테스트는 없고 xlsx-package-graft.test.js 의 피벗 보존 시험이 간접적으로 덮습니다.' },
       ],
     }),
 
@@ -1067,7 +1133,7 @@ export default ({ manifest, helpers, rootDir }) => {
         {
           title: 'LaTeX → MathML 은 기존 것을 재사용',
           body:
-            'PdfSignerCore.latexToMathML 은 노트북 셀(notebook-cells.js)이 쓰려고 core.js 에 이미 있던 함수입니다. ' +
+            'ClassDockCore.latexToMathML 은 노트북 셀(notebook-cells.js)이 쓰려고 core.js 에 이미 있던 함수입니다. ' +
             '화이트보드가 그것을 그대로 가져다 쓰고, 없으면 원문을 글자로 보여 주는 폴백을 둡니다.',
         },
       ],

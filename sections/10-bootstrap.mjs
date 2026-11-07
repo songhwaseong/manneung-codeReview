@@ -98,7 +98,7 @@ export default ({ manifest, helpers, rootDir }) => {
         {
           type: 'info',
           label: 'Info',
-          body: 'core.js 의 전역 이름은 MN* 규칙이 아니라 PdfSignerCore 입니다. package.json 이름도 pdf-signer-local 로, 프로젝트 초기 이름이 남아 있는 흔적입니다.',
+          body: 'core.js 의 전역 이름은 MN* 규칙이 아니라 ClassDockCore 입니다(2026-08-14 프로젝트 이름을 바꿀 때 PdfSignerCore 에서 바뀌었고, package.json 도 classdock-local 이 됐습니다). 다른 공개 API 와 접두사가 달라 검색할 때 따로 찾아야 합니다.',
         },
       ],
     }),
@@ -629,7 +629,7 @@ export default ({ manifest, helpers, rootDir }) => {
     }),
 
     mod('core.js', {
-      title: 'core.js — 공통 순수 함수 (PdfSignerCore)',
+      title: 'core.js — 공통 순수 함수 (ClassDockCore)',
       subtitle: 'UMD, 테스트 가능성의 근간',
       summary:
         '경로 정규화, 작업공간 마커, 인코딩 판별, CSV 파싱, Python 오류 설명·경로 분석·자동완성 후보, Markdown/HTML 살균, 코드 편집 순수 함수, ' +
@@ -638,7 +638,7 @@ export default ({ manifest, helpers, rootDir }) => {
       usage: [
         {
           title: 'state.js 와의 관계',
-          body: 'state.js 가 최상단에서 PdfSignerCore 를 구조 분해해 100개 이상의 이름을 꺼내 씁니다. 사실상 이 파일이 앱의 표준 라이브러리입니다.',
+          body: 'state.js 가 최상단에서 ClassDockCore 를 구조 분해해 100개 이상의 이름을 꺼내 씁니다. 사실상 이 파일이 앱의 표준 라이브러리입니다.',
         },
         {
           title: '작업공간 마커',

@@ -101,9 +101,12 @@ export default ({ helpers, diagrams, rootDir }) => {
         { title: '메모리 감시', body: '자기 자신과 자식 프로세스(파이썬 커널·드라이버)의 메모리를 측정합니다. 수업용 PC 가 통째로 멈추는 것을 막기 위한 장치입니다.' },
       ],
       files: [
-        L('launcher.cs (상수·클래스)', { from: '프로세스 트리', before: 8, lines: 160 }, '메모리 측정, 저장 경로, 상한 값 정의'),
+        // RestorePickImages(복불복 사진 재사용) 가 저장 경로 선언과 상한 상수 사이에 끼어 있어, 그 함수를 건너뛰고 두 구간으로 싣는다.
+        L('launcher.cs (상수·클래스)', { from: '프로세스 트리', before: 8, to: 'static void RestorePickImages(', after: -1 }, '메모리 측정, 저장 경로·잠금 객체 정의'),
+        L('launcher.cs (상한 상수)', { from: 'const int MaxHttpRequestBodyBytes', lines: 6 }, '요청 본문 · 파이썬 메모리 · 커널 셀 시간 상한'),
         L('launcher.cs (버퍼·세션 클래스)', { from: 'class LimitedTextBuffer', before: 2, to: 'class PythonKernel' }, 'LimitedTextBuffer · PythonSession · JavaSession · PipJob · NpmJob · TerminalSession · PythonKernel'),
         { path: 'desktop/main.go', label: 'main.go', description: 'C# 컴파일러가 없을 때의 Go 폴백 런처' },
+        { path: 'desktop/main_test.go', label: 'main_test.go', description: 'Go 폴백 타일 캐시 — 만료 타일 먼저 내주기·실패 뒤 대기·비운 캐시 되살리지 않기' },
       ],
       notes: [
         {
@@ -168,7 +171,7 @@ export default ({ helpers, diagrams, rootDir }) => {
       files: [
         L('launcher.cs (Main)', { from: 'public static void Run()', before: 9, lines: 106 }, '포트 후보 결정과 단일 인스턴스 처리'),
         L('launcher.cs (단일 인스턴스 확인)', { from: '// 포트 파일만으로는 두 프로세스가 동시에 시작하는 순간을 막을 수 없으므로', to: 'static bool IsOurServerAt(int port)', after: 20 }, 'OS 뮤텍스 획득 · 기록된 포트의 /ping 으로 우리 서버인지 확인'),
-        L('launcher.cs (설정 상수)', { from: 'static readonly object WorkspaceLock', before: 4, lines: 80 }, '포트 기록·앱 모드·저장 루트·Pyodide·npm 폴더'),
+        L('launcher.cs (설정 상수)', { from: '// 직전 인스턴스가 실제로 바인딩한 포트.', to: 'static readonly string PyodideDir', after: 0 }, '포트 기록·단일 인스턴스 뮤텍스·앱 모드·저장 루트·Pyodide'),
         L('launcher.cs (앱 모드 API)', { from: 'method == "GET" && path == "/launcher-config"', before: 2, lines: 56 }, '/launcher-config · /reopen-app-mode'),
         { path: 'desktop/start-server-hidden.vbs', label: 'start-server-hidden.vbs', description: '콘솔 없이 서버만 띄우는 상시 실행' },
         { path: 'desktop/stop-server.cmd', label: 'stop-server.cmd', description: '서버 종료' },
@@ -239,7 +242,7 @@ export default ({ helpers, diagrams, rootDir }) => {
       ],
       files: [
         L('launcher.cs (인증 판정)', { from: 'static bool TokenEquals', before: 4, to: 'static bool IsImageMemoExtension', after: -1 }, 'TokenEquals · HasAllowedLocalHost · HasAllowedLocalOrigin · RequiresLocalAuthToken'),
-        L('launcher.cs (요청 처리 진입)', { from: '지도 스냅샷의 sandbox iframe', before: 40, lines: 116 }, '인증 적용과 tile-proxy 예외'),
+        L('launcher.cs (요청 처리 진입)', { from: '지도 스냅샷의 sandbox iframe', before: 40, to: 'else if (method == "POST" && path.StartsWith("/workspace-save", StringComparison.Ordinal))', after: -1 }, '인증 적용과 tile-proxy 예외 · 체험판 빌드 전용 /trial-*'),
         L('launcher.cs (토큰 다시 받기)', { from: 'else if (method == "GET" && path == "/local-token")', lines: 14 }, '/local-token — 재시작 뒤 열린 창이 새 토큰을 받는 입구'),
         { path: 'tests/local-server-security.test.js', label: 'local-server-security.test.js', description: '로컬 API 보안 계약 테스트' },
         { path: 'src/js/state-sync.js', label: 'state-sync.js', description: '프런트에서 토큰을 붙이는 쪽 · 재시작 뒤 새 토큰으로 한 번 다시 보내기' },
@@ -291,6 +294,54 @@ export default ({ helpers, diagrams, rootDir }) => {
     }),
 
     sec({
+      id: 'launcher-trial',
+      category: CAT,
+      group: '보안',
+      title: '체험판 빌드 — 기간 라이선스와 공유 API 키',
+      subtitle: '#if CLASSDOCK_TRIAL — pack1.ps1 로 만든 EXE 에만 들어간다',
+      summary:
+        '시험 배포용 EXE 는 pack1.ps1 이 CLASSDOCK_TRIAL 기호를 켜고 trial.cs · trial-ui.js 를 함께 컴파일해 만듭니다. 기간이 남아 있는 동안 사용자가 자기 키를 넣지 않은 서비스(카카오 지도·환율·지하철·서울 열린데이터·고속도로·NEIS …)에 개발자가 준비한 공유 키를 대신 씁니다. ' +
+        '기간은 RSA 서명 라이선스("CDT1.<대상>.<날짜>.<서명>")로 늘리고, 설정 옆의 "테스트 API" 단추가 남은 기간과 연장 창을 보입니다. 일반 EXE 에는 이 코드도 키도 없습니다.',
+      usage: [
+        {
+          title: '서명은 공개키로만 확인',
+          body:
+            '라이선스 검증은 RSACryptoServiceProvider.VerifyData(SHA256) 로 공개키만 씁니다. 발급용 개인키는 tools/trial-common.ps1 이 DPAPI(CurrentUser)로 감싸 .private/ 에 두고, .private/ 는 .gitignore 에 들어 있습니다. EXE 를 뜯어도 라이선스를 새로 만들 수는 없습니다.',
+        },
+        {
+          title: '시계 되돌리기',
+          body: '마지막으로 본 시각을 DPAPI 로 감싼 clock.bin 에 두고, 지금 시각이 그보다 10분 넘게 앞서면 막습니다. 만료일은 한국 시각(UTC+9) 날짜로 비교합니다.',
+        },
+      ],
+      files: [
+        { path: 'desktop/trial.cs', label: 'trial.cs', description: '라이선스 검증 · 시계 기록 · 공유 키 풀기 · ResolveKey' },
+        { path: 'desktop/trial-ui.js', label: 'trial-ui.js', description: '"테스트 API" 단추 — 남은 기간 · 라이선스 붙여 넣기' },
+        { path: 'tools/trial-common.ps1', label: 'trial-common.ps1', description: '서명 개인키(DPAPI)·설정 — 패키지에 넣지 않는다' },
+        { path: 'tools/new-trial-license.ps1', label: 'new-trial-license.ps1', description: '연장 라이선스 발급' },
+        { path: 'tools/test-trial.ps1', label: 'test-trial.ps1', description: 'UI·실제 키 없이 C# 체험판 런타임을 컴파일해 시험' },
+      ],
+      notes: [
+        {
+          type: 'good',
+          label: 'Good',
+          body:
+            '체험판 코드를 전처리 기호로 일반 빌드에서 통째로 빼고, 비대칭 서명으로 "EXE 를 가진 사람이 라이선스를 만들 수 없게" 했습니다. 서명 키를 DPAPI 로 감싸 저장소 밖에 둔 것, 런타임 시험(test-trial.ps1)이 실제 키·외부 호출 없이 도는 것도 좋습니다.',
+        },
+        {
+          type: 'risk',
+          label: 'Risk',
+          body:
+            '공유 API 키는 EXE 안의 trial.keys 리소스에 AES 로 감싸 들어 있고, 그 AES 키·IV 도 같은 EXE(TrialBuild)에 있습니다. trial.cs 주석이 스스로 밝히듯 "결심한 로컬 사용자에게서 숨기는 것이 아니라 평문을 감추는 것" 이라, 체험판을 받은 누구든 키를 꺼내 기간과 상관없이 개발자 계정의 한도로 쓸 수 있습니다. ' +
+            '배포 범위가 넓어지면 체험판마다 따로 발급한 키(사용량 한도·폐기 가능)를 쓰거나, 키를 직접 주지 않고 중계 서버를 두는 쪽을 검토해야 합니다. 적어도 배포 대상별로 키를 바꿔 새어 나간 키를 찾아 막을 수 있게 하는 것이 좋습니다.',
+        },
+        {
+          type: 'info',
+          label: 'Info',
+          body: '시계 기록(clock.bin)을 지우면 "마지막 본 시각" 이 없어져 되돌린 시계를 잡지 못합니다. 체험판 기간 제한은 정직한 사용자를 위한 안내 정도로 보는 것이 맞습니다.',
+        },
+      ],
+    }),
+    sec({
       id: 'launcher-save',
       category: CAT,
       group: '파일',
@@ -322,9 +373,10 @@ export default ({ helpers, diagrams, rootDir }) => {
         { title: '이미지 메모', body: '/image-memo-list · /image-memo-file · /image-memo-delete 로 캡처 이미지를 관리합니다.' },
       ],
       files: [
-        L('launcher.cs (저장 루트)', { from: 'method == "GET" && path == "/save-root"', before: 6, lines: 126 }, '/save-root · /open-save-folder · /open-file-folder · /choose-save-folder'),
+        L('launcher.cs (저장 루트)', { from: 'method == "GET" && path == "/save-root"', before: 6, to: 'method == "GET" && path == "/image-memo-list"', after: -15 }, '/save-root · /open-save-folder · /open-file-folder · /choose-save-folder · /choose-source-folder·files · /source-folder-*'),
         L('launcher.cs (파일 쓰기)', { from: 'method == "GET" && path == "/image-memo-list"', before: 14, lines: 104 }, '/image-memo-* · /save-file-exists · /save-file'),
-        L('launcher.cs (작업공간 저장)', { from: '===== 최근 작업공간', to: 'static int RemoveWorkspaceFiles(byte[] body)', after: 30 }, '레코드 색인 · 흘려 쓰기(RewriteWorkspace) · 원자적 교체 · 512MB 상한'),
+        L('launcher.cs (작업공간 라우팅)', { from: 'else if (method == "POST" && path.StartsWith("/workspace-save", StringComparison.Ordinal))', to: 'else if ((method == "GET" || method == "POST") && path.StartsWith("/game-state?"', after: -1 }, '/workspace-save · /workspace-storage-info · /workspace-load · /workspace-clear · /workspace-remove'),
+        L('launcher.cs (작업공간 저장)', { from: '===== 최근 작업공간', to: 'static byte[] ConvertPptxToPdf(byte[] pptx)', after: -2 }, '레코드 색인 · 흘려 쓰기(RewriteWorkspace) · 원자적 교체 · 512MB 상한'),
         { path: 'tests/native-folder-terminal.test.js', label: 'native-folder-terminal.test.js', description: '실제 경로 전달과 Shell 직접 호출' },
         { path: 'tests/workspace-atomic-save.test.js', label: 'workspace-atomic-save.test.js', description: '실제 launcher.cs 복사본의 File.Replace·Move 에 실패를 주입해 csc 로 컴파일·실행 — 원본 보존과 임시 파일 정리' },
         { path: 'tests/local-file-save.test.js', label: 'local-file-save.test.js', description: '실제 HTTP 저장 경로가 불완전 본문·교체 실패에서 원본을 보존하는지' },
@@ -693,7 +745,7 @@ export default ({ helpers, diagrams, rootDir }) => {
       files: [
         L('launcher.cs (지도 라우팅)', { from: 'method == "GET" && path.StartsWith("/tile-proxy?"', before: 2, to: 'method == "POST" && path == "/tile-cache-clear"', after: 10 }, '/tile-proxy · /geocode · /map-search-* · /tile-cache-*'),
         L('launcher.cs (타일 캐시)', { from: 'static readonly string[] TileProxyHosts', before: 2, to: 'static bool ClearTileCache()', after: 0 }, '허용 호스트 목록 · 메모리/디스크 캐시 · 400MB 정리'),
-        L('launcher.cs (타일 대리 수신)', { from: 'static bool TryProxyMapTile', before: 2, lines: 62 }, '호스트 허용 판정과 실패 시 오래된 캐시 내주기'),
+        L('launcher.cs (타일 대리 수신)', { from: 'static bool TryProxyMapTile', before: 2, to: 'static bool TryReadPyodideFile(', after: -2 }, '호스트 허용 판정 · 만료 타일을 먼저 내주고 뒤에서 갱신 · 원격 수신 상한'),
         { path: 'tests/map-viewer.test.js', label: 'map-viewer.test.js', description: '허용 호스트·캐시 상한·토큰 요구를 두 런처와 함께 대조' },
       ],
       notes: [
@@ -1166,7 +1218,7 @@ export default ({ helpers, diagrams, rootDir }) => {
         L('launcher.cs (변환)', { from: 'method == "POST" && path == "/convert-pptx"', before: 4, to: 'method == "POST" && path == "/install-ffmpeg"', after: 14 }, '/convert-pptx · /convert-media · /convert-media-path·job·cancel · /media-ticket · /media-stream · /install-ffmpeg'),
         L('launcher.cs (Range 스트리밍)', { from: 'static void WriteFileStreamResponse(Stream stream, string full, string contentType, Dictionary<string, string> headers)', to: 'static void WriteCorsResponse(', after: -2 }, '206 Partial Content · 보내기 제한 10분 · 잘린 응답은 연결 닫기'),
         L('launcher.cs (재생 표)', { from: 'static string MediaContentType(string path)', to: 'static long ParseTimecodeUs(string text)', after: -3 }, '/media-ticket 발급과 확인'),
-        L('launcher.cs (경로 방식 변환 작업)', { from: 'static bool RunFfmpegTracked(string cmd, string args, MediaConvertJob job)', before: 1, to: 'static string FindPython()', after: -2 }, '진행률 읽기 · 단계 재시작 · .part → 제자리 · 취소'),
+        L('launcher.cs (경로 방식 변환 작업)', { from: 'static bool RunFfmpegTracked(string cmd, string args, MediaConvertJob job', before: 1, to: 'internal static readonly string[] MediaEditOps', after: -2 }, '진행률 읽기 · 단계 재시작 · .part → 제자리 · 남은 용량 검사 · 작업 대기열'),
         { path: 'tests/video-convert-by-path.test.js', label: 'video-convert-by-path.test.js', description: '경로 방식 변환·재생 표의 런처·화면 계약' },
         L('launcher.cs (SQLite)', { from: 'method == "POST" && path == "/sqlite-preview"', before: 1, to: 'method == "POST" && path == "/sqlite-exec"', after: 16 }, '/sqlite-preview · /sqlite-disk-preview · /sqlite-exec'),
         L('launcher.cs (SQLite 실행기)', { from: 'static string SqliteDiskPreview(Dictionary<string, string> headers)', to: 'static readonly System.Text.RegularExpressions.Regex NpmPackageNameRe', after: -2 }, '경로 해석 · SQLite 헤더 확인 · 내용 지문 대조 · .bak 백업 경로'),
@@ -1427,7 +1479,7 @@ export default ({ helpers, diagrams, rootDir }) => {
         { title: '이름 겹침', body: '파일 이름이 학생 이름 + 초 단위 시각이라, 동명이인이 같은 초에 내면 CreateNew 로 _2 · _3 을 붙여 모두 보존합니다.' },
       ],
       files: [
-        L('launcher.cs (제출 수신)', { from: 'method == "GET" && path == "/exam-hello"', before: 40, lines: 137 }, '/exam-hello 와 제출 리스너'),
+        L('launcher.cs (제출 수신)', { from: 'method == "GET" && path == "/exam-hello"', before: 40, to: 'class PowerPointMissingException', after: -3 }, '/exam-hello 와 제출 리스너'),
         L('launcher.cs (수신 개폐)', { from: 'method == "POST" && path == "/exam-receive-start"', before: 2, to: 'method == "POST" && path == "/exam-receive-stop"', after: 12 }, '/exam-receive-start · /exam-receive-stop'),
         L('launcher.cs (리스너·상한·코드)', { from: 'const int ExamReceiveMaxItems = 300;', before: 7, to: 'static void ExamReceiveWrite(Stream stream, string status, string body)', after: -1 }, '경로 셋 · 상한 · 세션 코드(암호학적 난수) · 수락 루프의 동시 연결 한도'),
         L('launcher.cs (접수 저장)', { from: 'static string ExamReceiveSaveSubmission(string baseRel, byte[] body)', before: 3, to: 'static void ExamReceiveHandle(TcpClient client)', after: 50 }, '이름 겹침 보존(CreateNew) · 연결 시작과 머리 읽기 기한'),
